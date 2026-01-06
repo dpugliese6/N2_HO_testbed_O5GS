@@ -1,0 +1,77 @@
+services:
+  oai-gnb-2:
+        image: ${REGISTRY-oaisoftwarealliance/}${GNB_IMG:-oai-gnb}:${TAG:-2025.w45}
+        container_name: oai-gnb-2
+        cap_add:
+            - SYS_NICE
+        cap_drop:
+            - ALL
+        environment:
+            USE_ADDITIONAL_OPTIONS: -E --telnetsrv --telnetsrv.shrmod ci --gNBs.[0].min_rxtxtime 6 --rfsim  --rfsimulator.serveraddr ${NR_UE_IP} --log_config.global_log_options level,nocolor,time
+            ASAN_OPTIONS: detect_leaks=0
+        networks:
+            default:
+                ipv4_address: ${NR_GNB_2_IP}
+        volumes:
+            - ./gnb-sa-band78-fr1-106PRB-pci0-rfsim.conf:/opt/oai-gnb/etc/gnb.conf
+            - ./neighbour-config-rfsim.conf:/opt/oai-gnb/etc/neighbour-config-rfsim.conf
+        healthcheck:
+            test: /bin/bash -c "pgrep nr-softmodem"
+            start_period: 10s
+            start_interval: 500ms
+            interval: 10s
+            timeout: 5s
+            retries: 5
+  oai-gnb-3:
+        image: ${REGISTRY-oaisoftwarealliance/}${GNB_IMG:-oai-gnb}:${TAG:-2025.w45}
+        container_name: oai-gnb-3
+        cap_add:
+            - SYS_NICE
+        cap_drop:
+            - ALL
+        environment:
+            USE_ADDITIONAL_OPTIONS: -E --telnetsrv --telnetsrv.shrmod ci --gNBs.[0].min_rxtxtime 6 --rfsim --rfsimulator.serveraddr ${NR_UE_IP} --log_config.global_log_options level,nocolor,time
+            ASAN_OPTIONS: detect_leaks=0
+        networks:
+            default:
+                ipv4_address: ${NR_GNB_3_IP}
+        volumes:
+            - ./gnb-sa-band78-fr1-106PRB-pci1-rfsim.conf:/opt/oai-gnb/etc/gnb.conf
+            - ./neighbour-config-rfsim.conf:/opt/oai-gnb/etc/neighbour-config-rfsim.conf
+        healthcheck:
+            test: /bin/bash -c "pgrep nr-softmodem"
+            start_period: 10s
+            start_interval: 500ms
+            interval: 10s
+            timeout: 5s
+            retries: 5
+  oai-nr-ue-1:
+        image: ${REGISTRY-oaisoftwarealliance/}${NRUE_IMG:-oai-nr-ue}:${TAG:-2025.w45}
+        container_name: oai-nr-ue-1
+        cap_drop:
+            - ALL
+        cap_add:
+            - NET_ADMIN  # for interface bringup
+            - NET_RAW    # for ping
+            - SYS_NICE
+        environment:
+            USE_ADDITIONAL_OPTIONS: -E --rfsim -r 106 --numerology 1 --band 78 -C 3619200000 --rfsimulator.serveraddr server --log_config.global_log_options level,nocolor,time 
+            #USE_ADDITIONAL_OPTIONS: -E --rfsim  -C 3319680000 -r 106 --numerology 1 --ssb 516 --rfsimulator.serveraddr 192.168.70.140 --log_config.global_log_options level,nocolor,time
+        networks:
+            default:
+                ipv4_address: ${NR_UE_IP}
+        devices:
+             - /dev/net/tun:/dev/net/tun
+        volumes:
+            - ./nrue-uicc.conf:/opt/oai-nr-ue/etc/nr-ue.conf
+        healthcheck:
+            test: /bin/bash -c "pgrep nr-uesoftmodem"
+            start_period: 10s
+            start_interval: 500ms
+            interval: 10s
+            timeout: 5s
+            retries: 5        
+networks:
+  default:
+    external: true
+    name: docker_open5gs_default
